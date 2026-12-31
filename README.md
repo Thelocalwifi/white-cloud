@@ -16,10 +16,9 @@ A 65-second vertical 3D explainer about the white condensation cloud that wraps 
 `.github/workflows/deploy.yml` builds the site on every push to `main` (and on manual dispatch):
 
 1. Copies `index.html` into `_site/`.
-2. Downloads `white-cloud.mp4` and `poster.jpg` from the public media base URL into `_site/media/` (the film is around 45 MB, so it is not stored in the repository).
-3. Publishes `_site/` to GitHub Pages using the official Pages actions.
-
-To rebuild with a different host for the film, run the workflow manually and set `media_base_url` to a URL that serves `/media/white-cloud.mp4` and `/media/poster.jpg`.
+2. Downloads `white-cloud.mp4` and `poster.jpg` into `_site/media/` as GitHub Pages artifacts, using the `video_url` and `poster_url` inputs (the 50 MB film is not stored in the git repository). The default URLs point to a temporary copy; for a later re-deploy, pass durable direct links in the inputs.
+3. Checks the downloaded files are a real JPEG and MP4 of the expected size.
+4. Publishes `_site/` to GitHub Pages using the official Pages actions.
 
 ## Source of the film
 
@@ -27,7 +26,7 @@ The film was generated in the parent workspace under `tools/studio3d/` (`film_cl
 
 ## Credits
 
-- Series: Close Enough · Episode 17 · Next: Episode 18
+- Series: Close Enough · Episode 17
 - 3D illustration, code, edit, score, mix: Close Enough
 - Narration: synthesized voice (Speechify, en-GB)
 - No real footage is used. Not actual aircraft or footage.

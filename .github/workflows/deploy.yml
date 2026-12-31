@@ -5,10 +5,14 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      media_base_url:
-        description: "Public base URL that hosts /media/white-cloud.mp4 and /media/poster.jpg"
+      video_url:
+        description: "Direct URL of white-cloud.mp4 (1080x1920 film)"
         required: false
-        default: "https://wfg9zjh3yt-3001.agent37.app"
+        default: "https://tmpfiles.org/dl/1798736032.85208e66aebf5304/wJeaAZiAEKFW/white-cloud.mp4"
+      poster_url:
+        description: "Direct URL of poster.jpg (frame 0)"
+        required: false
+        default: "https://tmpfiles.org/dl/1798736031.8b26c64eb6a3e2e6/wSelAGiL8Tko/poster.jpg"
 
 permissions:
   contents: read
@@ -26,16 +30,23 @@ jobs:
       - uses: actions/checkout@v4
       - name: Assemble site
         env:
-          MEDIA_BASE_URL: ${{ github.event.inputs.media_base_url || 'https://wfg9zjh3yt-3001.agent37.app' }}
+          VIDEO_URL: ${{ github.event.inputs.video_url || 'https://tmpfiles.org/dl/1798736032.85208e66aebf5304/wJeaAZiAEKFW/white-cloud.mp4' }}
+          POSTER_URL: ${{ github.event.inputs.poster_url || 'https://tmpfiles.org/dl/1798736031.8b26c64eb6a3e2e6/wSelAGiL8Tko/poster.jpg' }}
         run: |
           set -euo pipefail
           mkdir -p _site/media
           cp index.html _site/index.html
-          echo "Fetching film media from $MEDIA_BASE_URL"
-          curl -fsSL --retry 4 --retry-delay 3 "$MEDIA_BASE_URL/media/white-cloud.mp4" -o _site/media/white-cloud.mp4
-          curl -fsSL --retry 4 --retry-delay 3 "$MEDIA_BASE_URL/media/poster.jpg" -o _site/media/poster.jpg
-          test -s _site/media/white-cloud.mp4
-          test -s _site/media/poster.jpg
+          echo "Fetching film media"
+          curl -fsSL --retry 4 --retry-delay 3 "$VIDEO_URL" -o _site/media/white-cloud.mp4
+          curl -fsSL --retry 4 --retry-delay 3 "$POSTER_URL" -o _site/media/poster.jpg
+          python3 - <<'EOF'
+          import pathlib
+          p = pathlib.Path('_site/media/poster.jpg').read_bytes()
+          v = pathlib.Path('_site/media/white-cloud.mp4').read_bytes()
+          assert p[:3] == b'\xff\xd8\xff' and len(p) > 100000, 'poster is not a valid JPEG'
+          assert v[4:8] == b'ftyp' and len(v) > 40000000, 'video is not a valid MP4'
+          print('Media OK: poster', len(p), 'bytes; video', len(v), 'bytes')
+          EOF
           ls -lh _site _site/media
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
