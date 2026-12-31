@@ -1,0 +1,52 @@
+name: Deploy site to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      media_base_url:
+        description: "Public base URL that hosts /media/white-cloud.mp4 and /media/poster.jpg"
+        required: false
+        default: "https://wfg9zjh3yt-3001.agent37.app"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble site
+        env:
+          MEDIA_BASE_URL: ${{ github.event.inputs.media_base_url || 'https://wfg9zjh3yt-3001.agent37.app' }}
+        run: |
+          set -euo pipefail
+          mkdir -p _site/media
+          cp index.html _site/index.html
+          echo "Fetching film media from $MEDIA_BASE_URL"
+          curl -fsSL --retry 4 --retry-delay 3 "$MEDIA_BASE_URL/media/white-cloud.mp4" -o _site/media/white-cloud.mp4
+          curl -fsSL --retry 4 --retry-delay 3 "$MEDIA_BASE_URL/media/poster.jpg" -o _site/media/poster.jpg
+          test -s _site/media/white-cloud.mp4
+          test -s _site/media/poster.jpg
+          ls -lh _site _site/media
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
